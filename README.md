@@ -22,6 +22,15 @@ Then, check out from the main branch and open the `uikit-compose-sample/` direct
 
 If you would like to try the sample app specifically fit to your usage, you can do so by replacing the default sample app ID with yours, which you can obtain by [creating your Sendbird application from the dashboard](https://sendbird.com/docs/chat/v4/android/quickstart/send-first-message#3-install-and-configure-the-chat-sdk-4-step-1-create-a-sendbird-application-from-your-dashboard). Furthermore, you could also add data of your choice on the dashboard to test. This will allow you to experience the sample app with data from your Sendbird application.
 
+The sample app signs in with a user ID only and shows the user list when you create a channel or invite users. In the dashboard, go to **Settings > Application > Security** of your **test application** and change these settings if they are different:
+
+- **Access token permission**: **Read & Write**. Otherwise, signing in without a token fails or new users aren't created.
+- **Access control list** > **Allow retrieving user list**: on. Otherwise, the screens that show the user list can't load it.
+
+A user that has been issued an access or session token always needs the token, so sign in with a user ID that has none.
+
+> **Note**: These settings are for testing only. Before you launch your app, set **Access token permission** to **Deny login**, turn off **Allow retrieving user list** unless your app needs it, and [authenticate users with a token](https://sendbird.com/docs/security/documentation/app/user-authentication).
+
 ## Build with Claude Code or Codex
 
 The [Sendbird Client Plugin](https://tools.docs.sendbird.com/plugins/client) is Sendbird's official plugin for Claude Code and Codex. It adds Sendbird Chat, UIKit, and Calls (1-to-1 voice and video calls) to iOS, Android, React, and React Native apps, writing code from Sendbird documentation and the Sendbird SDK installed in your project. Its source is at [sendbird/sendbird-client-plugin](https://github.com/sendbird/sendbird-client-plugin).
