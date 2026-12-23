@@ -14,7 +14,7 @@ import com.sendbird.uikit.core.data.model.user.UikitUser
  * as friends or support agents, from your own server.
  */
 object SampleUsers {
-    val userIds: List<String> = BuildConfig.SENDBIRD_SAMPLE_USER_IDS
+    private val userIds: List<String> = BuildConfig.SENDBIRD_SAMPLE_USER_IDS
         .split(',')
         .map { it.trim() }
         .filter { it.isNotEmpty() }

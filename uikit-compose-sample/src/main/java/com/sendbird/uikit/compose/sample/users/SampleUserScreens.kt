@@ -7,7 +7,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavController
-import com.sendbird.android.params.ApplicationUserListQueryParams
+import com.sendbird.android.channel.GroupChannel
+import com.sendbird.android.ktx.extension.channel.awaitGetChannel
+import com.sendbird.android.ktx.extension.channel.awaitInvite
 import com.sendbird.uikit.compose.channels.group.creation.ChannelCreationScreen
 import com.sendbird.uikit.compose.channels.group.creation.ChannelCreationViewModel
 import com.sendbird.uikit.compose.channels.group.creation.ChannelCreationViewModelContract
@@ -22,7 +24,7 @@ import com.sendbird.uikit.core.data.model.user.ChatUser
 import com.sendbird.uikit.core.data.model.user.UikitUser
 import com.sendbird.uikit.core.data.repository.ChannelCreationScreenResourceRepository
 import com.sendbird.uikit.core.data.repository.DefaultChannelCreationScreenResourceRepository
-import com.sendbird.uikit.core.data.repository.DefaultUserInvitationScreenResourceRepository
+import com.sendbird.uikit.core.data.repository.DefaultChannelSettingsScreenResourceRepository
 import com.sendbird.uikit.core.data.repository.UserInvitationScreenResourceRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,26 +78,23 @@ private class SampleChannelCreationRepository :
     override suspend fun loadMore() = Unit
 }
 
-/**
- * Loads the channel and invites users like UIKit's default repository. That repository requests the
- * first page of users as soon as it opens, so the request is limited to the test users. The result is
- * not used, so the screen works when Sendbird refuses the request.
- */
+/** Observe channel membership without starting UIKit's application user list query. */
 private class SampleUserInvitationRepository(
-    channelUrl: String,
-    private val uikitRepository: UserInvitationScreenResourceRepository = DefaultUserInvitationScreenResourceRepository(
-        channelUrl,
-        ApplicationUserListQueryParams(userIdsFilter = SampleUsers.userIds)
-    )
-) : UserInvitationScreenResourceRepository by uikitRepository {
+    private val channelUrl: String
+) : UserInvitationScreenResourceRepository {
+    private val settings = DefaultChannelSettingsScreenResourceRepository(channelUrl)
+
     override fun prepare(): Flow<ScreenResourceResult<UserInvitationScreenResource>> =
-        uikitRepository.prepare().map { result ->
-            if (result is ScreenResourceResult.Success) {
-                ScreenResourceResult.Success(ChannelOnlyResource(result.data.channel))
-            } else {
-                result
+        settings.prepare().map { result ->
+            when (result) {
+                is ScreenResourceResult.Success -> ScreenResourceResult.Success(ChannelOnlyResource(result.data.channel))
+                ScreenResourceResult.Loading -> ScreenResourceResult.Loading
             }
         }
+
+    override suspend fun invite(userIds: List<String>) {
+        GroupChannel.awaitGetChannel(channelUrl).awaitInvite(userIds)
+    }
 
     override suspend fun loadMore() = Unit
 }
