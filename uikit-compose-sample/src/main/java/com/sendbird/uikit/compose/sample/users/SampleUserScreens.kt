@@ -1,7 +1,7 @@
 package com.sendbird.uikit.compose.sample.users
 
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.ViewModel
+import androidx.compose.runtime.remember
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -33,56 +33,33 @@ import kotlinx.coroutines.flow.map
 /** UIKit's channel creation screen with [SampleUsers] instead of all users of the application. */
 @Composable
 fun SampleChannelCreationScreen(navController: NavController) {
-    ChannelCreationScreen(
-        navController = navController,
-        viewModelContract = viewModel<SampleChannelCreationViewModel>(factory = SampleChannelCreationViewModel.Factory)
+    val model = viewModel<ChannelCreationViewModel>(
+        factory = viewModelFactory {
+            initializer { ChannelCreationViewModel(SampleChannelCreationRepository(), createSavedStateHandle()) }
+        }
     )
+    val contract = remember(model) {
+        object : ChannelCreationViewModelContract by model {
+            override val userListState: StateFlow<List<UikitUser>> = MutableStateFlow(SampleUsers.others())
+        }
+    }
+    ChannelCreationScreen(navController = navController, viewModelContract = contract)
 }
 
-/** UIKit's user invitation screen with [SampleUsers] instead of all users of the application. */
+/** Keep the UIKit view model scoped to the navigation entry and customize only its user list. */
 @Composable
 fun SampleUserInvitationScreen(navController: NavController, channelUrl: String) {
-    UserInvitationScreen(
-        navController = navController,
-        channelUrl = channelUrl,
-        viewModelContract = viewModel<SampleUserInvitationViewModel>(
-            factory = SampleUserInvitationViewModel.factory(channelUrl)
-        )
+    val model = viewModel<UserInvitationViewModel>(
+        factory = viewModelFactory {
+            initializer { UserInvitationViewModel(SampleUserInvitationRepository(channelUrl), createSavedStateHandle()) }
+        }
     )
-}
-
-/** UIKit's view model creates the channel. Only the user list is replaced. */
-private class SampleChannelCreationViewModel(
-    uikitViewModel: ChannelCreationViewModelContract
-) : ViewModel(), ChannelCreationViewModelContract by uikitViewModel {
-    override val userListState: StateFlow<List<UikitUser>> = MutableStateFlow(SampleUsers.others())
-
-    companion object {
-        val Factory = viewModelFactory {
-            initializer {
-                SampleChannelCreationViewModel(
-                    ChannelCreationViewModel(SampleChannelCreationRepository(), createSavedStateHandle())
-                )
-            }
+    val contract = remember(model) {
+        object : UserInvitationViewModelContract by model {
+            override val userListState: StateFlow<List<UikitUser>> = MutableStateFlow(SampleUsers.others())
         }
     }
-}
-
-/** UIKit's view model invites the users. Only the user list is replaced. */
-private class SampleUserInvitationViewModel(
-    uikitViewModel: UserInvitationViewModelContract
-) : ViewModel(), UserInvitationViewModelContract by uikitViewModel {
-    override val userListState: StateFlow<List<UikitUser>> = MutableStateFlow(SampleUsers.others())
-
-    companion object {
-        fun factory(channelUrl: String) = viewModelFactory {
-            initializer {
-                SampleUserInvitationViewModel(
-                    UserInvitationViewModel(SampleUserInvitationRepository(channelUrl), createSavedStateHandle())
-                )
-            }
-        }
-    }
+    UserInvitationScreen(navController = navController, channelUrl = channelUrl, viewModelContract = contract)
 }
 
 /** Creates channels like UIKit's default repository, but never retrieves the user list. */

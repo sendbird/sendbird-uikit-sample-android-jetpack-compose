@@ -69,8 +69,9 @@ fun SendbirdUikitApp(
     var isDarkTheme by remember { mutableStateOf(appState.isDarkTheme) }
     var doNotDisturb by remember { mutableStateOf(appState.doNotDisturb) }
 
-    LaunchedEffect(appState.isLoggedIn) {
-        if (appState.isLoggedIn) {
+    val restoreSession = remember { appState.isLoggedIn }
+    LaunchedEffect(Unit) {
+        if (restoreSession) {
             SendbirdUikitCompose.prepare(
                 UikitCurrentUserInfo(
                     userId = appState.pref.userId,
@@ -107,7 +108,7 @@ fun SendbirdUikitApp(
     ) { paddingValues ->
         NavHost(
             navController = navController,
-            startDestination = if (appState.isLoggedIn) SendbirdNavigation.GroupChannel.route else LoginRoute,
+            startDestination = if (restoreSession) SendbirdNavigation.GroupChannel.route else LoginRoute,
             enterTransition = {
                 EnterTransition.None
             },
@@ -126,14 +127,25 @@ fun SendbirdUikitApp(
                     onLogin = { userId, accessToken, nickname ->
                         viewScope.launch {
                             isLoading = true
-                            runCatching {
-                                appState.login(userId, accessToken.trim().ifEmpty { null }, nickname)
-                            }.onSuccess {
+                            try {
+                                appState.login(userId, accessToken.trim().ifEmpty { null })
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
                                 isLoading = false
-                                navController.navigate(SendbirdNavigation.GroupChannel.route)
-                            }.onFailure {
-                                isLoading = false
-                                snackbarHostState.showError("Failed to login")
+                                snackbarHostState.showError("Failed to sign in")
+                                return@launch
+                            }
+                            isLoading = false
+                            navController.navigate(SendbirdNavigation.GroupChannel.route) {
+                                popUpTo(LoginRoute) { inclusive = true }
+                            }
+                            try {
+                                appState.updateNickname(nickname)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                snackbarHostState.showError("Signed in, but could not update your nickname")
                             }
                         }
                     },
@@ -170,7 +182,9 @@ fun SendbirdUikitApp(
                                 runCatching {
                                     appState.logout()
                                 }.onSuccess {
-                                    navController.navigate(LoginRoute)
+                                    navController.navigate(LoginRoute) {
+                                        popUpTo(navController.graph.id) { inclusive = true }
+                                    }
                                 }.onFailure {
                                     snackbarHostState.showError("Failed to logout")
                                 }
@@ -219,8 +233,8 @@ class SendbirdUikitSampleAppState(context: Context) {
         Process.killProcess(Process.myPid())
     }
 
-    suspend fun login(userId: String, accessToken: String?, nickname: String) {
-        require(userId.isNotBlank() && nickname.isNotBlank())
+    suspend fun login(userId: String, accessToken: String?) {
+        require(userId.isNotBlank())
         SendbirdUikitCompose.prepare(
             UikitCurrentUserInfo(userId = userId, authToken = accessToken)
         )
@@ -228,6 +242,9 @@ class SendbirdUikitSampleAppState(context: Context) {
         SendbirdPushHelper.registerHandler(MyFirebaseMessagingService())
         pref.userId = userId
         pref.accessToken = accessToken.orEmpty()
+    }
+
+    suspend fun updateNickname(nickname: String) {
         SendbirdChat.awaitUpdateCurrentUserInfo(UserUpdateParams().apply {
             this.nickname = nickname
         })
