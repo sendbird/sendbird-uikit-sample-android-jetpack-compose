@@ -20,6 +20,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.sendbird.android.SendbirdChat
+import com.sendbird.android.exception.SendbirdError
+import com.sendbird.android.exception.SendbirdException
 import com.sendbird.android.ktx.extension.awaitSetDoNotDisturb
 import com.sendbird.android.ktx.extension.awaitUpdateCurrentUserInfo
 import com.sendbird.android.ktx.extension.push.awaitUnregisterHandler
@@ -42,6 +44,15 @@ import com.sendbird.uikit.core.data.model.UikitCurrentUserInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.TimeZone
+import kotlin.coroutines.cancellation.CancellationException
+
+/** The connect errors that retrying cannot fix, so the user must log in again. */
+private val REFUSED_USER_ERRORS = setOf(
+    SendbirdError.ERR_USER_DEACTIVATED,
+    SendbirdError.ERR_USER_NOT_EXIST,
+    SendbirdError.ERR_INVALID_TOKEN,
+    SendbirdError.ERR_SESSION_TOKEN_REVOKED,
+)
 
 @Composable
 fun SendbirdUikitApp(
@@ -61,9 +72,25 @@ fun SendbirdUikitApp(
             SendbirdUikitCompose.prepare(
                 UikitCurrentUserInfo(
                     userId = appState.pref.userId,
+                    authToken = BaseApplication.accessToken,
                 )
             )
-            SendbirdUikitCompose.connect()
+            try {
+                SendbirdUikitCompose.connect()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e is SendbirdException && e.code in REFUSED_USER_ERRORS) {
+                    // The access token is never saved, so the server refuses a saved user who needs
+                    // one. That user logs in again.
+                    appState.pref.userId = ""
+                    navController.navigate(LoginRoute) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                    }
+                } else {
+                    snackbarHostState.showError("Failed to connect")
+                }
+            }
         }
     }
 
@@ -93,11 +120,11 @@ fun SendbirdUikitApp(
                             appState.saveAppId(it)
                         }
                     },
-                    onLogin = { userId, nickname ->
+                    onLogin = { userId, accessToken, nickname ->
                         viewScope.launch {
                             isLoading = true
                             runCatching {
-                                appState.login(userId, nickname)
+                                appState.login(userId, accessToken.trim().ifEmpty { null }, nickname)
                             }.onSuccess {
                                 isLoading = false
                                 navController.navigate(SendbirdNavigation.GroupChannel.route)
@@ -186,12 +213,13 @@ class SendbirdUikitSampleAppState(context: Context) {
         Process.killProcess(Process.myPid())
     }
 
-    suspend fun login(userId: String, nickname: String) {
+    suspend fun login(userId: String, accessToken: String?, nickname: String) {
         if (userId.isNotEmpty() && nickname.isNotEmpty()) {
             SendbirdUikitCompose.prepare(
-                UikitCurrentUserInfo(userId = userId)
+                UikitCurrentUserInfo(userId = userId, authToken = accessToken)
             )
             SendbirdUikitCompose.connect()
+            BaseApplication.accessToken = accessToken
             SendbirdPushHelper.registerHandler(MyFirebaseMessagingService())
             pref.userId = userId
             SendbirdChat.awaitUpdateCurrentUserInfo(UserUpdateParams().apply {
@@ -211,6 +239,7 @@ class SendbirdUikitSampleAppState(context: Context) {
             SendbirdUikitCompose.disconnect()
         }.onSuccess {
             pref.userId = ""
+            BaseApplication.accessToken = null
         }.onFailure {
             throw it
         }
