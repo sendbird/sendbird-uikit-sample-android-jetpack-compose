@@ -220,18 +220,17 @@ class SendbirdUikitSampleAppState(context: Context) {
     }
 
     suspend fun login(userId: String, accessToken: String?, nickname: String) {
-        if (userId.isNotEmpty() && nickname.isNotEmpty()) {
-            SendbirdUikitCompose.prepare(
-                UikitCurrentUserInfo(userId = userId, authToken = accessToken)
-            )
-            SendbirdUikitCompose.connect()
-            SendbirdPushHelper.registerHandler(MyFirebaseMessagingService())
-            pref.userId = userId
-            pref.accessToken = accessToken.orEmpty()
-            SendbirdChat.awaitUpdateCurrentUserInfo(UserUpdateParams().apply {
-                this.nickname = nickname
-            })
-        }
+        require(userId.isNotBlank() && nickname.isNotBlank())
+        SendbirdUikitCompose.prepare(
+            UikitCurrentUserInfo(userId = userId, authToken = accessToken)
+        )
+        SendbirdUikitCompose.connect()
+        SendbirdPushHelper.registerHandler(MyFirebaseMessagingService())
+        pref.userId = userId
+        pref.accessToken = accessToken.orEmpty()
+        SendbirdChat.awaitUpdateCurrentUserInfo(UserUpdateParams().apply {
+            this.nickname = nickname
+        })
     }
 
     suspend fun logout() {

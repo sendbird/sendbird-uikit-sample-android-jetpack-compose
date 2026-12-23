@@ -135,7 +135,8 @@ fun LoginScreen(
                     .weight(1f)
                     .height(56.dp),
                     text = stringResource(id = R.string.text_button_save),
-                    onClick = { onSaveAppId(appId) }
+                    enabled = appId.isNotBlank() && appId != defaultAppId,
+                    onClick = { onSaveAppId(appId.trim()) }
                 )
             }
             TextField(
@@ -222,6 +223,7 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .height(56.dp),
                 text = stringResource(id = R.string.text_button_sign_in),
+                enabled = userId.isNotBlank() && nickname.isNotBlank() && appId.isNotBlank() && appId == defaultAppId,
                 onClick = { onLogin(userId, accessToken, nickname) }
             )
         }
