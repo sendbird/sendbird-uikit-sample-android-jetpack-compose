@@ -74,7 +74,7 @@ fun SendbirdUikitApp(
             SendbirdUikitCompose.prepare(
                 UikitCurrentUserInfo(
                     userId = appState.pref.userId,
-                    authToken = BaseApplication.accessToken,
+                    authToken = appState.pref.accessToken.ifEmpty { null },
                 )
             )
             try {
@@ -83,9 +83,10 @@ fun SendbirdUikitApp(
                 throw e
             } catch (e: Exception) {
                 if (e is SendbirdException && e.code in REFUSED_USER_ERRORS) {
-                    // The access token is never saved, so the server refuses a saved user who needs
-                    // one. That user logs in again.
+                    // The server refuses the saved user, for example when the access token expired or
+                    // was revoked. That user logs in again.
                     appState.pref.userId = ""
+                    appState.pref.accessToken = ""
                     navController.navigate(LoginRoute) {
                         popUpTo(navController.graph.id) { inclusive = true }
                     }
@@ -224,9 +225,9 @@ class SendbirdUikitSampleAppState(context: Context) {
                 UikitCurrentUserInfo(userId = userId, authToken = accessToken)
             )
             SendbirdUikitCompose.connect()
-            BaseApplication.accessToken = accessToken
             SendbirdPushHelper.registerHandler(MyFirebaseMessagingService())
             pref.userId = userId
+            pref.accessToken = accessToken.orEmpty()
             SendbirdChat.awaitUpdateCurrentUserInfo(UserUpdateParams().apply {
                 this.nickname = nickname
             })
@@ -244,7 +245,7 @@ class SendbirdUikitSampleAppState(context: Context) {
             SendbirdUikitCompose.disconnect()
         }.onSuccess {
             pref.userId = ""
-            BaseApplication.accessToken = null
+            pref.accessToken = ""
         }.onFailure {
             throw it
         }
