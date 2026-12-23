@@ -39,6 +39,8 @@ import com.sendbird.uikit.compose.sample.fcm.MyFirebaseMessagingService
 import com.sendbird.uikit.compose.sample.login.LoginRoute
 import com.sendbird.uikit.compose.sample.login.LoginScreen
 import com.sendbird.uikit.compose.sample.pref.SendbirdUikitPref
+import com.sendbird.uikit.compose.sample.users.SampleChannelCreationScreen
+import com.sendbird.uikit.compose.sample.users.SampleUserInvitationScreen
 import com.sendbird.uikit.compose.theme.SendbirdTheme
 import com.sendbird.uikit.core.data.model.UikitCurrentUserInfo
 import kotlinx.coroutines.delay
@@ -174,7 +176,10 @@ fun SendbirdUikitApp(
                             }
                         }
                     )
-                }
+                },
+                // These two screens show the test users of the sample instead of all users.
+                channelCreationScreen = { SampleChannelCreationScreen(navController) },
+                userInvitationScreen = { channelUrl -> SampleUserInvitationScreen(navController, channelUrl) }
             )
         }
 
