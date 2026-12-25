@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 
 private const val PREFERENCE_KEY_APP_ID = "PREFERENCE_KEY_APP_ID"
 private const val PREFERENCE_KEY_USER_ID = "PREFERENCE_KEY_USER_ID"
+private const val PREFERENCE_KEY_ACCESS_TOKEN = "PREFERENCE_KEY_ACCESS_TOKEN"
 private const val PREFERENCE_KEY_THEME_MODE = "PREFERENCE_KEY_THEME_MODE"
 private const val PREFERENCE_KEY_DO_NOT_DISTURB = "PREFERENCE_KEY_DO_NOT_DISTURB"
 
@@ -19,6 +20,15 @@ class SendbirdUikitPref(context: Context, fileName: String = "sendbird-uikit-com
     var userId: String
         get() = getString(PREFERENCE_KEY_USER_ID) ?: ""
         set(value) = putString(PREFERENCE_KEY_USER_ID, value)
+
+    /**
+     * The access token entered on the login screen. The sample saves it to sign in again after the app restarts,
+     * because it has no server. In production, your app must get the token of the signed-in user from your own
+     * server, which issues it with the Platform API, and get a new one when it expires.
+     */
+    var accessToken: String
+        get() = getString(PREFERENCE_KEY_ACCESS_TOKEN) ?: ""
+        set(value) = putString(PREFERENCE_KEY_ACCESS_TOKEN, value)
 
     var themeMode: Boolean
         get() = getBoolean(PREFERENCE_KEY_THEME_MODE, false)

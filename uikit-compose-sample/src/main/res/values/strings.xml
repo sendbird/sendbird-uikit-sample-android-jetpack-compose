@@ -10,6 +10,7 @@
     <string name="text_button_sign_in">SIGN IN</string>
     <string name="text_label_app_id">App ID</string>
     <string name="text_label_user_id">User ID</string>
+    <string name="text_label_access_token">Access token</string>
     <string name="text_label_user_nickname">User nickname</string>
 
     <!--  Settings  -->

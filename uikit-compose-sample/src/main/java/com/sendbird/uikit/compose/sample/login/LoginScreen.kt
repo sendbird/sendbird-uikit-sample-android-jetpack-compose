@@ -31,6 +31,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sendbird.uikit.compose.component.SendbirdContainedButton
@@ -53,13 +55,16 @@ fun LoginScreen(
     defaultAppId: String,
     modifier: Modifier = Modifier,
     onSaveAppId: (appId: String) -> Unit = {},
-    onLogin: (userId: String, nickname: String) -> Unit = { _, _ -> }
+    onLogin: (userId: String, accessToken: String, nickname: String) -> Unit = { _, _, _ -> }
 ) {
     val focusManager = LocalFocusManager.current
     var appId: String by remember {
         mutableStateOf(defaultAppId)
     }
     var userId: String by remember {
+        mutableStateOf("")
+    }
+    var accessToken: String by remember {
         mutableStateOf("")
     }
     var nickname: String by remember {
@@ -130,7 +135,8 @@ fun LoginScreen(
                     .weight(1f)
                     .height(56.dp),
                     text = stringResource(id = R.string.text_button_save),
-                    onClick = { onSaveAppId(appId) }
+                    enabled = appId.isNotBlank() && appId != defaultAppId,
+                    onClick = { onSaveAppId(appId.trim()) }
                 )
             }
             TextField(
@@ -154,6 +160,36 @@ fun LoginScreen(
                     )
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                )
+            )
+            TextField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp)
+                    .onPreviewKeyEvent {
+                        if (it.key == Key.Tab && it.nativeKeyEvent.action == ACTION_DOWN) {
+                            focusManager.moveFocus(FocusDirection.Down)
+                            true
+                        } else {
+                            false
+                        }
+                    },
+                value = accessToken,
+                onValueChange = { accessToken = it },
+                label = {
+                    Text(
+                        text = stringResource(id = R.string.text_label_access_token),
+                        fontFamily = SendbirdFontFamily.Roboto
+                    )
+                },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Next
+                ),
                 keyboardActions = KeyboardActions(
                     onNext = { focusManager.moveFocus(FocusDirection.Down) }
                 )
@@ -187,7 +223,8 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .height(56.dp),
                 text = stringResource(id = R.string.text_button_sign_in),
-                onClick = { onLogin(userId, nickname) }
+                enabled = userId.isNotBlank() && nickname.isNotBlank() && appId.isNotBlank() && appId == defaultAppId,
+                onClick = { onLogin(userId, accessToken, nickname) }
             )
         }
 

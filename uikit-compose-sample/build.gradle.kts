@@ -17,6 +17,9 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        val sampleUserIds = providers.gradleProperty("SENDBIRD_SAMPLE_USER_IDS").getOrElse("")
+        buildConfigField("String", "SENDBIRD_SAMPLE_USER_IDS", "\"$sampleUserIds\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -38,6 +41,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.3.2"
